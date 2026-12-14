@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hoqa1ey-prog.github.io/legal-blog/sitemap.xml
