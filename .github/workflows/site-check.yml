@@ -1,0 +1,44 @@
+name: Site build check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build or validate project
+        shell: bash
+        run: |
+          set -e
+          if [ -f package.json ]; then
+            npm ci || npm install
+            npm run build --if-present
+          elif [ -f requirements.txt ]; then
+            python3 -m pip install -r requirements.txt
+            python3 -m compileall -q .
+          else
+            test -f index.html
+            python3 - <<'PY'
+          from html.parser import HTMLParser
+          import pathlib, sys
+          files = list(pathlib.Path('.').rglob('*.html'))
+          assert files, 'No HTML files found'
+          for f in files:
+              HTMLParser().feed(f.read_text(encoding='utf-8', errors='ignore'))
+          print(f'Validated {len(files)} HTML files')
+          PY
+          fi
+      - name: Upload site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-build
+          path: |
+            **/*.html
+            **/*.css
+            **/*.js
+          if-no-files-found: ignore
